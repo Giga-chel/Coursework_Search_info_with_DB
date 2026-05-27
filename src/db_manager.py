@@ -27,3 +27,14 @@ class DBManager:
                 GROUP BY c.name
             """)
             return cur.fetchall()
+
+    def get_all_aeroplanes(self):
+        """
+        Получает всех самолетов из таблицы.
+
+        Returns:
+            list: Список всех записей о самолетах.
+        """
+        with self.conn.cursor() as cur:
+            cur.execute("SELECT * FROM aeroplanes")
+            return cur.fetchall()
