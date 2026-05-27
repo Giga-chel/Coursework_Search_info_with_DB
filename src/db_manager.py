@@ -1,6 +1,7 @@
 import psycopg2
 from src.config import DB_CONFIG
 
+
 class DBManager:
     """
     Класс для управления подключением и выполнением запросов к базе данных.
@@ -60,9 +61,12 @@ class DBManager:
         """
         avg_speed = self.get_avg_speed()
         with self.conn.cursor() as cur:
-            cur.execute("""
+            cur.execute(
+                """
                 SELECT * FROM aeroplanes WHERE velocity > %s AND velocity IS NOT NULL
-            """, (avg_speed,))
+            """,
+                (avg_speed,),
+            )
             return cur.fetchall()
 
     def get_aeroplanes_with_keyword(self, keyword):
@@ -76,9 +80,12 @@ class DBManager:
             list: Список подходящих самолетов.
         """
         with self.conn.cursor() as cur:
-            cur.execute("""
+            cur.execute(
+                """
                 SELECT * FROM aeroplanes WHERE callsign ILIKE %s
-            """, (f'%{keyword}%',))
+            """,
+                (f"%{keyword}%",),
+            )
             return cur.fetchall()
 
     def close(self):

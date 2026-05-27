@@ -1,6 +1,7 @@
 import psycopg2
 from src.config import DB_CONFIG
 
+
 def create_tables():
     """
     Создает таблицы 'countries' и 'aeroplanes' в базе данных PostgreSQL, если их еще нет.
