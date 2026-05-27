@@ -1,130 +1,96 @@
-# Исходные данные для заполнения таблиц
-import csv
+import json
+from src.database import create_tables
+from src.data_fetcher import get_country_info, get_flights_in_bbox
+from src.config import COUNTRIES, DB_CONFIG
 import psycopg2
 
-with open('customers_data.csv', newline='') as file:
-    customers_data = [row for row in csv.reader(file) if row and 'customer_id' not in row]
+def main():
+    """
+    Основная функция запуска скрипта.
+    Создает таблицы, собирает данные о странах и самолетах, и сохраняет их в базу.
+    """
+    # Создать таблицы, если их еще нет
+    create_tables()
 
-with open('employees_data.csv', newline='') as file:
-    employees_data = [row for row in csv.reader(file) if row and 'first_name' not in row]
+    # Подключение к базе данных
+    conn = psycopg2.connect(**DB_CONFIG)
+    cur = conn.cursor()
 
-with open('orders_data.csv', newline='') as file:
-    orders_data = [row for row in csv.reader(file) if row and 'order_id' not in row]
+    for country_name in COUNTRIES:
+        print(f"Обработка страны: {country_name}")
+        country = get_country_info(country_name)
+        if not country:
+            print(f"Не удалось получить данные по стране {country_name}")
+            continue
 
-# Импортируйте библиотеку psycopg2
-
-# Создайте подключение к базе данных
-conn = psycopg2.connect(
-    host="sql_db",
-    database="analysis",
-    user="simple",
-    password="qweasd963"
-)
-
-
-# Открытие курсора
-cur = conn.cursor()
-
-# Не меняйте и не удаляйте эти строки - они нужны для проверки
-cur.execute("create schema if not exists itresume18767;")
-cur.execute("SET search_path TO itresume18767;")
-cur.execute("DROP TABLE IF EXISTS orders")
-cur.execute("DROP TABLE IF EXISTS customers")
-cur.execute("DROP TABLE IF EXISTS employees")
-
-
-# Ниже напишите код запросов для создания таблиц
-cur.execute("""
-    CREATE TABLE customers (
-        customer_id VARCHAR(5) NOT NULL PRIMARY KEY,
-        company_name VARCHAR(100) NOT NULL,
-        contact_name VARCHAR(100) NOT NULL
-    )
-""")
-
-cur.execute("""
-    CREATE TABLE employees (
-        employee_id INTEGER NOT NULL PRIMARY KEY,
-        first_name VARCHAR(25) NOT NULL,
-        last_name VARCHAR(35) NOT NULL,
-        title VARCHAR(100) NOT NULL,
-        birth_date DATE NOT NULL,
-        notes TEXT
-    )
-""")
-
-cur.execute("""
-    CREATE TABLE orders (
-        order_id INTEGER NOT NULL,
-        customer_id VARCHAR(5) NOT NULL REFERENCES customers(customer_id),
-        employee_id INTEGER NOT NULL REFERENCES employees(employee_id),
-        order_date DATE NOT NULL,
-        ship_city VARCHAR(100) NOT NULL
-    )
-""")
-
-# Зафиксируйте изменения в базе данных
-conn.commit()
-
-#Теперь приступаем к операциям вставок данных
-# Запустите цикл по списку customers_data и выполните запрос формата
-# INSERT INTO itresume3270.table (column1, column2, ...) VALUES (%s, %s, ...) returning ", data)
-# В конце каждого INSERT-запроса обязательно должен быть оператор returning
-
-for row in customers_data:
-    cur.execute("""
-        INSERT INTO customers (customer_id, company_name, contact_name) 
-        VALUES (%s, %s, %s) 
-        RETURNING *
-    """, tuple(row))
-
-# Не меняйте и не удаляйте эти строки - они нужны для проверки
-conn.commit()
-res_customers = cur.fetchall()
-
-# Запустите цикл по списку employees_data и выполните запрос формата
-# INSERT INTO table (column1, column2, ...) VALUES (%s, %s, ...) returning *", data)
-# В конце каждого INSERT-запроса обязательно должен быть оператор returning *
-# Используем enumerate, чтобы получить порядковый номер i (начиная с 1)
-for i, row in enumerate(employees_data, start=1):
-    if len(row) == 5:
-        # В CSV 5 колонок: first_name, last_name, title, birth_date, notes
-        # Вставляем сгенерированный i как employee_id
+        # Вставка или обновление данных о стране
         cur.execute("""
-            INSERT INTO employees (employee_id, first_name, last_name, title, birth_date, notes) 
-            VALUES (%s, %s, %s, %s, %s, %s) 
-            RETURNING *
-        """, (i, row[0], row[1], row[2], row[3], row[4]))
-    elif len(row) == 4:
-        # Если 4 колонки (например, пустые notes вообще не читаются)
-        cur.execute("""
-            INSERT INTO employees (employee_id, first_name, last_name, title, birth_date) 
-            VALUES (%s, %s, %s, %s, %s) 
-            RETURNING *
-        """, (i, row[0], row[1], row[2], row[3]))
+            INSERT INTO countries (name, lat, lon, bounding_box)
+            VALUES (%s, %s, %s, %s)
+            ON CONFLICT (name) DO UPDATE
+            SET lat = EXCLUDED.lat, lon = EXCLUDED.lon, bounding_box = EXCLUDED.bounding_box
+            RETURNING id
+        """, (
+            country["name"],
+            country["lat"],
+            country["lon"],
+            json.dumps(country["bounding_box"])
+        ))
 
-# Не меняйте и не удаляйте эти строки - они нужны для проверки
-conn.commit()
-res_employees = cur.fetchall()
+        country_id = cur.fetchone()[0]
+        print(f"Страна {country_name} с id {country_id}")
 
+        # Получение данных о самолетах в области
+        bbox = country["bounding_box"]
+        flights = get_flights_in_bbox(
+            bbox["min_lat"], bbox["max_lat"],
+            bbox["min_lon"], bbox["max_lon"]
+        )
+        print(f"Найдено {len(flights)} самолетов в районе {country_name}")
 
-# Запустите цикл по списку orders_data и выполните запрос формата
-# INSERT INTO table (column1, column2, ...) VALUES (%s, %s, ...) returning *", data)
-# В конце каждого INSERT-запроса обязательно должен быть оператор returning *
-for row in orders_data:
-    cur.execute("""
-        INSERT INTO orders (order_id, customer_id, employee_id, order_date, ship_city) 
-        VALUES (%s, %s, %s, %s, %s) 
-        RETURNING *
-    """, tuple(row))
+        # Вставка данных о самолетах
+        for flight in flights:
+            try:
+                cur.execute("""
+                    INSERT INTO aeroplanes (
+                        icao24, callsign, origin_country, time_position,
+                        last_contact, longitude, latitude, baro_altitude,
+                        on_ground, velocity, true_track, country_id
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (icao24) DO UPDATE SET
+                        callsign = EXCLUDED.callsign,
+                        origin_country = EXCLUDED.origin_country,
+                        time_position = EXCLUDED.time_position,
+                        last_contact = EXCLUDED.last_contact,
+                        longitude = EXCLUDED.longitude,
+                        latitude = EXCLUDED.latitude,
+                        baro_altitude = EXCLUDED.baro_altitude,
+                        on_ground = EXCLUDED.on_ground,
+                        velocity = EXCLUDED.velocity,
+                        true_track = EXCLUDED.true_track,
+                        country_id = EXCLUDED.country_id
+                """, (
+                    flight["icao24"],
+                    flight["callsign"],
+                    flight["origin_country"],
+                    flight["time_position"],
+                    flight["last_contact"],
+                    flight["longitude"],
+                    flight["latitude"],
+                    flight["baro_altitude"],
+                    flight["on_ground"],
+                    flight["velocity"],
+                    flight["true_track"],
+                    # Передача id страны
+                    country_id
+                ))
+            except Exception as e:
+                print(f"Ошибка при вставке самолета {flight['icao24']}: {e}")
 
+    # Подтверждение изменений и закрытие соединения
+    conn.commit()
+    cur.close()
+    conn.close()
 
-# Не меняйте и не удаляйте эти строки - они нужны для проверки
-conn.commit()
-res_orders = cur.fetchall()
-
-# Закрытие курсора
-cur.close()
-
-# Закрытие соединения
-conn.close()
+if __name__ == "__main__":
+    main()
