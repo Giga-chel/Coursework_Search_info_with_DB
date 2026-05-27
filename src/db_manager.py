@@ -38,3 +38,15 @@ class DBManager:
         with self.conn.cursor() as cur:
             cur.execute("SELECT * FROM aeroplanes")
             return cur.fetchall()
+
+    def get_avg_speed(self):
+        """
+        Вычисляет среднюю скорость самолетов.
+
+        Returns:
+            float: Средняя скорость или 0.0, если данных нет.
+        """
+        with self.conn.cursor() as cur:
+            cur.execute("SELECT AVG(velocity) FROM aeroplanes WHERE velocity IS NOT NULL")
+            result = cur.fetchone()[0]
+            return result if result else 0.0
