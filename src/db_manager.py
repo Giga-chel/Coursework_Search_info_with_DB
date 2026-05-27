@@ -50,3 +50,17 @@ class DBManager:
             cur.execute("SELECT AVG(velocity) FROM aeroplanes WHERE velocity IS NOT NULL")
             result = cur.fetchone()[0]
             return result if result else 0.0
+
+    def get_aeroplanes_with_higher_speed(self):
+        """
+        Получает список самолетов со скоростью выше средней.
+
+        Returns:
+            list: Список самолетов со скоростью выше средней.
+        """
+        avg_speed = self.get_avg_speed()
+        with self.conn.cursor() as cur:
+            cur.execute("""
+                SELECT * FROM aeroplanes WHERE velocity > %s AND velocity IS NOT NULL
+            """, (avg_speed,))
+            return cur.fetchall()
