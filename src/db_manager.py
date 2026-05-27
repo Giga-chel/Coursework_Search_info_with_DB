@@ -80,3 +80,9 @@ class DBManager:
                 SELECT * FROM aeroplanes WHERE callsign ILIKE %s
             """, (f'%{keyword}%',))
             return cur.fetchall()
+
+    def close(self):
+        """
+        Закрывает соединение с базой данных.
+        """
+        self.conn.close()
