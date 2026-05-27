@@ -64,3 +64,19 @@ class DBManager:
                 SELECT * FROM aeroplanes WHERE velocity > %s AND velocity IS NOT NULL
             """, (avg_speed,))
             return cur.fetchall()
+
+    def get_aeroplanes_with_keyword(self, keyword):
+        """
+        Ищет самолеты по ключевому слову в callsign.
+
+        Args:
+            keyword (str): Ключевое слово для поиска.
+
+        Returns:
+            list: Список подходящих самолетов.
+        """
+        with self.conn.cursor() as cur:
+            cur.execute("""
+                SELECT * FROM aeroplanes WHERE callsign ILIKE %s
+            """, (f'%{keyword}%',))
+            return cur.fetchall()
