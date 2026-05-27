@@ -1,5 +1,7 @@
-import requests
 from datetime import datetime, timezone
+
+import requests
+
 from src.config import HEADERS
 
 
