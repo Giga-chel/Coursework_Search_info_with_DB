@@ -1,4 +1,5 @@
 import requests
+from datetime import datetime, timezone
 from src.config import HEADERS
 
 def get_country_info(country_name):
@@ -59,3 +60,55 @@ def get_country_info(country_name):
         "lon": lon,
         "bounding_box": bounding_box
     }
+
+
+def get_flights_in_bbox(min_lat, max_lat, min_lon, max_lon):
+    """
+    Получает список самолётов в заданной области через API OpenSky.
+
+    Args:
+        min_lat (float): Минимальная широта.
+        max_lat (float): Максимальная широта.
+        min_lon (float): Минимальная долгота.
+        max_lon (float): Максимальная долгота.
+
+    Returns:
+        list: Список словарей с информацией о каждом самолете.
+    """
+    url = "https://opensky-network.org/api/states/all"
+    params = {
+        "lamin": min_lat,
+        "lamax": max_lat,
+        "lomin": min_lon,
+        "lomax": max_lon
+    }
+
+    try:
+        response = requests.get(url, params=params, timeout=10)
+        if response.status_code != 200:
+            return []
+
+        data = response.json()
+        if not data or not data.get("states"):
+            return []
+
+        flights = []
+        for state in data["states"]:
+            # Формируем словарь для каждого рейса
+            flights.append({
+                "icao24": state[0],
+                "callsign": state[1].strip() if state[1] else None,
+                "origin_country": state[2],
+                "time_position": datetime.fromtimestamp(state[3], tz=timezone.utc) if state[3] else None,
+                "last_contact": datetime.fromtimestamp(state[4], tz=timezone.utc) if state[4] else None,
+                "longitude": state[5],
+                "latitude": state[6],
+                "baro_altitude": state[7],
+                "on_ground": state[8],
+                "velocity": state[9],
+                "true_track": state[10]
+            })
+        return flights
+    except Exception as e:
+        print(f"Ошибка при запросе к OpenSky: {e}")
+        return []
