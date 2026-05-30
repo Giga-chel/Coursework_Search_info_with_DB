@@ -9,3 +9,13 @@ def print_countries_and_planes():
         for country_name, count in db.get_countries_and_aeroplanes_count():
             print(f"{country_name}: {count}")
 
+
+def print_all_planes():
+    """
+    Выводит список всех самолетов, сохраненных в базе.
+    """
+    with DBManager() as db:
+        print("\nВсе самолеты:")
+        for plane in db.get_all_aeroplanes():
+            print(plane)
+
