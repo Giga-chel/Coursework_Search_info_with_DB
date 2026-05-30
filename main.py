@@ -4,6 +4,7 @@ from src.config import COUNTRIES
 from src.data_fetcher import get_country_info, get_flights_in_bbox
 from src.database import create_tables
 from src.db_manager import DBManager
+from src.services import print_countries_and_planes, print_all_planes, print_avg_speed, print_planes_above_avg
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
@@ -72,6 +73,10 @@ def main():
         for country_name in COUNTRIES:
             process_country(country_name, db)
 
+    print_countries_and_planes()
+    print_all_planes()
+    print_avg_speed()
+    print_planes_above_avg()
 
 if __name__ == "__main__":
     main()
