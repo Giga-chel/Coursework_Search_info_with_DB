@@ -1,5 +1,7 @@
-import psycopg2
 import json
+
+import psycopg2
+
 from src.config import DB_CONFIG
 
 
@@ -42,13 +44,16 @@ class DBManager:
         """
         try:
             with self.conn.cursor() as cur:
-                cur.execute("""
+                cur.execute(
+                    """
                     INSERT INTO countries (name, lat, lon, bounding_box)
                     VALUES (%s, %s, %s, %s)
                     ON CONFLICT (name) DO UPDATE
                     SET lat = EXCLUDED.lat, lon = EXCLUDED.lon, bounding_box = EXCLUDED.bounding_box
                     RETURNING id
-                """, (name, lat, lon, json.dumps(bounding_box)))
+                """,
+                    (name, lat, lon, json.dumps(bounding_box)),
+                )
                 return cur.fetchone()[0]
         except psycopg2.Error as e:
             print(f"Ошибка вставки страны: {e}")
@@ -64,7 +69,8 @@ class DBManager:
         """
         try:
             with self.conn.cursor() as cur:
-                cur.execute("""
+                cur.execute(
+                    """
                     INSERT INTO aeroplanes (
                         icao24, callsign, origin_country, time_position,
                         last_contact, longitude, latitude, baro_altitude,
@@ -82,20 +88,22 @@ class DBManager:
                         velocity = EXCLUDED.velocity,
                         true_track = EXCLUDED.true_track,
                         country_id = EXCLUDED.country_id
-                """, (
-                    flight["icao24"],
-                    flight["callsign"],
-                    flight["origin_country"],
-                    flight["time_position"],
-                    flight["last_contact"],
-                    flight["longitude"],
-                    flight["latitude"],
-                    flight["baro_altitude"],
-                    flight["on_ground"],
-                    flight["velocity"],
-                    flight["true_track"],
-                    country_id
-                ))
+                """,
+                    (
+                        flight["icao24"],
+                        flight["callsign"],
+                        flight["origin_country"],
+                        flight["time_position"],
+                        flight["last_contact"],
+                        flight["longitude"],
+                        flight["latitude"],
+                        flight["baro_altitude"],
+                        flight["on_ground"],
+                        flight["velocity"],
+                        flight["true_track"],
+                        country_id,
+                    ),
+                )
         except psycopg2.Error as e:
             print(f"Ошибка вставки самолета {flight.get('icao24')}: {e}")
 
@@ -151,7 +159,7 @@ class DBManager:
                 """
                 SELECT * FROM aeroplanes WHERE velocity > %s AND velocity IS NOT NULL
                 """,
-                (avg_speed,)
+                (avg_speed,),
             )
             return cur.fetchall()
 
@@ -170,7 +178,7 @@ class DBManager:
                 """
                 SELECT * FROM aeroplanes WHERE callsign ILIKE %s
                 """,
-                (f"%{keyword}%",)
+                (f"%{keyword}%",),
             )
             return cur.fetchall()
 

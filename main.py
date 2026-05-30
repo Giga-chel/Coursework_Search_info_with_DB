@@ -1,14 +1,13 @@
 import logging
+
 from src.config import COUNTRIES
 from src.data_fetcher import get_country_info, get_flights_in_bbox
 from src.database import create_tables
 from src.db_manager import DBManager
 
 # Настройка логирования
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s'
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
+
 
 def process_country(country_name, db):
     """
@@ -27,10 +26,7 @@ def process_country(country_name, db):
 
     try:
         country_id = db.insert_country(
-            name=country["name"],
-            lat=country["lat"],
-            lon=country["lon"],
-            bounding_box=country["bounding_box"]
+            name=country["name"], lat=country["lat"], lon=country["lon"], bounding_box=country["bounding_box"]
         )
         logging.info(f"Данные о стране '{country_name}' сохранены с ID {country_id}")
     except Exception as e:
@@ -42,7 +38,7 @@ def process_country(country_name, db):
             country["bounding_box"]["min_lat"],
             country["bounding_box"]["max_lat"],
             country["bounding_box"]["min_lon"],
-            country["bounding_box"]["max_lon"]
+            country["bounding_box"]["max_lon"],
         )
         logging.info(f"Найдено {len(flights)} самолетов в районе {country_name}")
     except Exception as e:
@@ -55,6 +51,7 @@ def process_country(country_name, db):
             logging.info(f"Добавлен самолет: {flight.get('icao24')}")
         except Exception as e:
             logging.error(f"Ошибка при вставке самолета {flight.get('icao24', 'N/A')}: {e}")
+
 
 def main():
     """
@@ -70,6 +67,7 @@ def main():
     with DBManager() as db:
         for country_name in COUNTRIES:
             process_country(country_name, db)
+
 
 if __name__ == "__main__":
     main()
