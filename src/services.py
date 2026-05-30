@@ -28,3 +28,12 @@ def print_avg_speed():
         speed = db.get_avg_speed()
         print(f"\nСредняя скорость: {speed}")
 
+
+def print_planes_above_avg():
+    """
+    Выводит список самолетов со скоростью выше средней.
+    """
+    with DBManager() as db:
+        print("\nСамолеты со скоростью выше средней:")
+        for plane in db.get_aeroplanes_with_higher_speed():
+            print(plane)
