@@ -19,3 +19,12 @@ def print_all_planes():
         for plane in db.get_all_aeroplanes():
             print(plane)
 
+
+def print_avg_speed():
+    """
+    Выводит среднюю скорость всех самолетов.
+    """
+    with DBManager() as db:
+        speed = db.get_avg_speed()
+        print(f"\nСредняя скорость: {speed}")
+
