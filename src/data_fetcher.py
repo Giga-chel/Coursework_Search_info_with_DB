@@ -10,10 +10,10 @@ def get_country_info(country_name):
     Получает информацию о стране, включая координаты и bounding box, используя Nominatim API.
 
     Args:
-        country_name (str): Название страны для поиска.
+        country_name (str): Название страны.
 
     Returns:
-        dict или None: Словарь с информацией о стране:
+        dict или None: Словарь с информацией о стране, содержащий:
             {
                 'name': str,
                 'lat': float,
@@ -57,7 +57,7 @@ def get_country_info(country_name):
 
 def get_flights_in_bbox(min_lat, max_lat, min_lon, max_lon):
     """
-    Получает список самолётов в заданной области через API OpenSky.
+    Получает список самолетов в заданной области через API OpenSky.
 
     Args:
         min_lat (float): Минимальная широта.

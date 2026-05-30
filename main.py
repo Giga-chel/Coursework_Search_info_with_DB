@@ -13,6 +13,10 @@ def process_country(country_name, db):
     """
     Обрабатывает одну страну: получает информацию, сохраняет в базу,
     получает самолеты и сохраняет их.
+
+    Args:
+        country_name (str): Название страны.
+        db (DBManager): Экземпляр менеджера базы данных.
     """
     try:
         country = get_country_info(country_name)
@@ -55,7 +59,7 @@ def process_country(country_name, db):
 
 def main():
     """
-    Основной запуск программы.
+    Основная функция запуска программы.
     """
     try:
         create_tables()

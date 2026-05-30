@@ -5,7 +5,8 @@ from src.config import DB_CONFIG
 
 def create_tables():
     """
-    Создает таблицы 'countries' и 'aeroplanes' в базе данных PostgreSQL, если их еще нет.
+    Создает таблицы 'countries' и 'aeroplanes' в базе данных PostgreSQL,
+    если их еще нет.
     """
     conn = psycopg2.connect(**DB_CONFIG)
     cur = conn.cursor()

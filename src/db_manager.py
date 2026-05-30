@@ -31,16 +31,16 @@ class DBManager:
 
     def insert_country(self, name, lat, lon, bounding_box):
         """
-        Вставляет новую страну в таблицу или обновляет её, если уже существует.
+        Вставляет новую страну или обновляет существующую.
 
         Args:
             name (str): Название страны.
             lat (float): Широта.
             lon (float): Долгота.
-            bounding_box (dict): Ограничивающая рамка (минимальные и максимальные широта и долгота).
+            bounding_box (dict): Ограничивающая рамка в виде словаря.
 
         Returns:
-            int или None: ID вставленной или обновленной страны или None при ошибке.
+            int или None: ID вставленной или обновленной страны.
         """
         try:
             with self.conn.cursor() as cur:
